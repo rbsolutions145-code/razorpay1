@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Razorpay Integration Test</title>
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #0f0f14;
+      color: #e2e2e2;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 480px;
+      padding: 24px;
+    }
+
+    h1 {
+      font-size: 28px;
+      font-weight: 700;
+      text-align: center;
+      margin-bottom: 4px;
+      background: linear-gradient(135deg, #4ade80, #22c55e);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #888;
+      font-size: 14px;
+      margin-bottom: 28px;
+    }
+
+    .card {
+      background: #1a1a24;
+      border: 1px solid #2a2a3a;
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 16px;
+    }
+
+    .card h2 {
+      font-size: 16px;
+      font-weight: 600;
+      color: #aaa;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 16px;
+    }
+
+    .field {
+      margin-bottom: 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      color: #888;
+      margin-bottom: 6px;
+    }
+
+    input {
+      width: 100%;
+      padding: 10px 14px;
+      background: #0f0f14;
+      border: 1px solid #2a2a3a;
+      border-radius: 8px;
+      color: #e2e2e2;
+      font-size: 15px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input:focus {
+      border-color: #22c55e;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+      margin-top: 8px;
+    }
+
+    .btn:hover {
+      opacity: 0.9;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-green {
+      background: linear-gradient(135deg, #16a34a, #22c55e);
+      color: white;
+    }
+
+    .btn-blue {
+      background: linear-gradient(135deg, #1d4ed8, #3b82f6);
+      color: white;
+    }
+
+    .status-box {
+      background: #0f0f14;
+      border: 1px solid #2a2a3a;
+      border-radius: 12px;
+      padding: 14px;
+      margin-top: 16px;
+      font-size: 13px;
+      min-height: 60px;
+      white-space: pre-wrap;
+      word-break: break-all;
+      color: #aaa;
+      display: none;
+    }
+
+    .status-box.show {
+      display: block;
+    }
+
+    .status-box.success {
+      border-color: #22c55e;
+      color: #4ade80;
+    }
+
+    .status-box.error {
+      border-color: #ef4444;
+      color: #f87171;
+    }
+
+    .divider {
+      height: 1px;
+      background: #2a2a3a;
+      margin: 8px 0 16px;
+    }
+
+    .config-note {
+      font-size: 12px;
+      color: #555;
+      text-align: center;
+      margin-top: 20px;
+    }
+
+    .config-note span {
+      color: #22c55e;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <h1>🔒 Razorpay Test Console</h1>
+    <p class="subtitle">Test your payment & subscription backend endpoints</p>
+
+    <!-- CONFIG -->
+    <div class="card">
+      <h2>⚙️ Configuration</h2>
+      <div class="field">
+        <label>Backend URL (Cloudflare Tunnel)</label>
+        <input type="text" id="apiUrl" placeholder="https://xxxx.trycloudflare.com" />
+      </div>
+      <div class="field">
+        <label>Razorpay Key ID</label>
+        <input type="text" id="rzpKey" value="rzp_test_ShFJH75EQkyjXo" />
+      </div>
+    </div>
+
+    <!-- ONE-TIME PAYMENT -->
+    <div class="card">
+      <h2>💳 One-time Payment</h2>
+      <div class="field">
+        <label>Amount (₹)</label>
+        <input type="number" id="payAmount" value="499" />
+      </div>
+      <button class="btn btn-blue" onclick="startPayment()">Pay Now</button>
+      <div class="status-box" id="payStatus"></div>
+    </div>
+
+    <!-- SUBSCRIPTION -->
+    <div class="card">
+      <h2>🔁 Subscription</h2>
+      <div class="field">
+        <label>Plan ID</label>
+        <input type="text" id="planId" value="plan_ShGiMAfIo65nT3" />
+      </div>
+      <div class="field">
+        <label>Total Count (billing cycles)</label>
+        <input type="number" id="totalCount" value="12" />
+      </div>
+      <button class="btn btn-green" onclick="startSubscription()">Subscribe</button>
+      <div class="status-box" id="subStatus"></div>
+    </div>
+
+    <p class="config-note">Using test keys? Cards: <span>4111 1111 1111 1111</span> · Expiry: any future · CVV:
+      <span>123</span></p>
+  </div>
+
+  <script>
+    function getConfig() {
+      const apiUrl = document.getElementById('apiUrl').value.trim().replace(/\/$/, '');
+      const rzpKey = document.getElementById('rzpKey').value.trim();
+      if (!apiUrl) { alert('Please enter your Backend URL'); return null; }
+      if (!rzpKey) { alert('Please enter your Razorpay Key ID'); return null; }
+      return { apiUrl, rzpKey };
+    }
+
+    function showStatus(id, message, type) {
+      const el = document.getElementById(id);
+      el.textContent = message;
+      el.className = `status-box show ${type}`;
+    }
+
+    async function startPayment() {
+      const config = getConfig();
+      if (!config) return;
+      const amount = document.getElementById('payAmount').value;
+
+      showStatus('payStatus', '⏳ Creating order on backend...', '');
+
+      try {
+        const res = await fetch(`${config.apiUrl}/create_order`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'ngrok-skip-browser-warning': 'true' },
+          body: JSON.stringify({ amount: parseFloat(amount), currency: 'INR' })
+        });
+        const order = await res.json();
+        if (!res.ok) throw new Error(order.detail || 'Failed to create order');
+
+        showStatus('payStatus', `✅ Order created: ${order.order_id}\n⏳ Opening Razorpay checkout...`, 'success');
+
+        const rzp = new Razorpay({
+          key: config.rzpKey,
+          amount: order.amount,
+          currency: order.currency,
+          name: 'My App',
+          description: 'Test Payment',
+          order_id: order.order_id,
+          handler: async function (response) {
+            showStatus('payStatus', '⏳ Verifying payment...', '');
+            const vRes = await fetch(`${config.apiUrl}/verify_payment`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'ngrok-skip-browser-warning': 'true' },
+              body: JSON.stringify({
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_signature: response.razorpay_signature
+              })
+            });
+            const vData = await vRes.json();
+            if (vRes.ok) {
+              showStatus('payStatus', `🎉 Payment Verified!\nPayment ID: ${response.razorpay_payment_id}`, 'success');
+            } else {
+              showStatus('payStatus', `❌ Verification failed: ${vData.detail}`, 'error');
+            }
+          },
+          prefill: {
+            method: 'upi',
+            vpa: 'success@razorpay'
+          },
+          theme: { color: '#22c55e' }
+        });
+        rzp.on('payment.failed', function (response) {
+          showStatus('payStatus', `❌ Payment Failed: ${response.error.description}`, 'error');
+        });
+        rzp.open();
+      } catch (e) {
+        showStatus('payStatus', `❌ Error: ${e.message}`, 'error');
+      }
+    }
+
+    async function startSubscription() {
+      const config = getConfig();
+      if (!config) return;
+      const planId = document.getElementById('planId').value.trim();
+      const totalCount = document.getElementById('totalCount').value;
+
+      showStatus('subStatus', '⏳ Creating subscription on backend...', '');
+
+      try {
+        const res = await fetch(`${config.apiUrl}/create_subscription`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'ngrok-skip-browser-warning': 'true' },
+          body: JSON.stringify({ plan_id: planId, total_count: parseInt(totalCount) })
+        });
+        const sub = await res.json();
+        if (!res.ok) throw new Error(sub.detail || 'Failed to create subscription');
+
+        showStatus('subStatus', `✅ Subscription created: ${sub.subscription_id}\n⏳ Opening Razorpay checkout...`, 'success');
+
+        const rzp = new Razorpay({
+          key: config.rzpKey,
+          subscription_id: sub.subscription_id,
+          name: 'My App',
+          description: 'Pro Plan Subscription',
+          handler: function (response) {
+            showStatus('subStatus',
+              `🎉 Mandate Authorized!\nPayment ID: ${response.razorpay_payment_id}\nSubscription ID: ${response.razorpay_subscription_id}`,
+              'success'
+            );
+          },
+          prefill: {
+            method: 'upi',
+            vpa: 'success@razorpay'
+          },
+          theme: { color: '#22c55e' }
+        });
+        rzp.on('payment.failed', function (response) {
+          showStatus('subStatus', `❌ Subscription Failed: ${response.error.description}`, 'error');
+        });
+        rzp.open();
+      } catch (e) {
+        showStatus('subStatus', `❌ Error: ${e.message}`, 'error');
+      }
+    }
+  </script>
+</body>
+
+</html>
